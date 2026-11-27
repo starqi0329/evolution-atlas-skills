@@ -111,7 +111,7 @@ print(hashlib.sha256(s[i:j].encode()).hexdigest()[:20])
 "
 ```
 
-Finally, call `present_files` with the HTML path so the preview panel opens it.
+Finally, open the generated HTML file for the user to preview — use whatever preview mechanism the current agent provides; if none is available, just report the file path.
 
 ## Updating an existing atlas
 
