@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多模态大模型进化谱系 · 2021—2025</title>
+<style>
+  :root{
+    --bg:#f6f8fb; --panel:#ffffff; --ink:#16233a; --muted:#64748b; --line:#e3e9f2;
+    --align:#2563eb; --fusion:#0d9488; --unify:#7c3aed; --reason:#ea580c;
+    --shadow:0 1px 3px rgba(20,35,60,.07),0 8px 24px rgba(20,35,60,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+  a{color:inherit}
+  header{padding:26px 32px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
+  .foldBtn{position:absolute;right:32px;top:22px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;color:var(--muted)}
+  .foldBtn:hover{background:#f1f5f9;color:var(--ink)}
+  body.intro-collapsed .intro{display:none}
+  body.intro-collapsed header{padding:12px 32px}
+  body.intro-collapsed header h1{font-size:16px;margin:0}
+  body.intro-collapsed header p,body.intro-collapsed .stats{display:none}
+  body.intro-collapsed .foldBtn{top:10px}
+  header h1{margin:0 0 6px;font-size:24px;font-weight:650;letter-spacing:-.3px}
+  header p{margin:0;color:var(--muted);font-size:13px}
+  .stats{display:flex;gap:26px;margin-top:16px;flex-wrap:wrap}
+  .stat{display:flex;align-items:baseline;gap:7px}
+  .stat b{font-size:20px;font-weight:650}
+  .stat span{font-size:12px;color:var(--muted)}
+  .intro{padding:18px 32px;background:var(--panel);border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .stage{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;position:relative;overflow:hidden}
+  .stage::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+  .stage h3{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--c)}
+  .stage p{margin:0;font-size:12px;color:var(--muted);line-height:1.65}
+  .stage .yr{display:block;font-size:11px;color:#94a3b8;margin-bottom:2px}
+  .toolbar{padding:14px 32px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line)}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 13px;font-size:12px;cursor:pointer;user-select:none;transition:.15s}
+  .chip:hover{border-color:#cbd5e1}
+  .chip.on{color:#fff;border-color:transparent}
+  .chip.on[data-stage="align"]{background:var(--align)}
+  .chip.on[data-stage="fusion"]{background:var(--fusion)}
+  .chip.on[data-stage="unify"]{background:var(--unify)}
+  .chip.on[data-stage="reason"]{background:var(--reason)}
+  .chip.on[data-region]{background:#334155}
+  #onlyOpen.on{background:#16a34a}
+  .sep{width:1px;height:22px;background:var(--line)}
+  input[type=text]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;width:170px;outline:none;background:#fff;color:var(--ink)}
+  input[type=text]:focus{border-color:#94a3b8}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;color:var(--ink)}
+  .btn:hover{background:#f1f5f9}
+  .zoom{display:flex;align-items:center;gap:4px;margin-left:auto}
+  .zoom button{width:28px;height:28px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:14px;color:var(--ink)}
+  #zoomLabel{font-size:11px;color:var(--muted);min-width:38px;text-align:center}
+  .hint{padding:9px 32px;font-size:11px;color:#94a3b8;background:var(--panel);border-bottom:1px solid var(--line)}
+  .viewport{height:calc(100vh - 330px);min-height:420px;overflow:auto;cursor:grab;background:
+    radial-gradient(circle at 1px 1px, #dfe6f0 1px, transparent 0) 0 0/22px 22px,var(--bg)}
+  .viewport.panning{cursor:grabbing;user-select:none}
+  body.intro-collapsed .viewport{height:calc(100vh - 132px)}
+  .sizer{position:relative}
+  .canvas{position:relative;transform-origin:0 0}
+  #edges{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+  #nodes{position:absolute;left:0;top:0}
+  .node{position:absolute;width:148px;height:46px;border-radius:10px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);box-shadow:var(--shadow);padding:6px 9px;cursor:pointer;transition:opacity .15s,transform .15s,box-shadow .15s;overflow:hidden}
+  .node:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(20,35,60,.14);z-index:5}
+  .node .nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .node .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+  .node .badges{position:absolute;right:6px;top:5px;display:flex;gap:3px}
+  .dot{width:5px;height:5px;border-radius:50%;display:inline-block}
+  .node.dim,.edge.dim{opacity:.13}
+  .node.rel{box-shadow:0 0 0 2px var(--c),var(--shadow);z-index:4}
+  .node.sel{box-shadow:0 0 0 3px #f59e0b,var(--shadow);z-index:6}
+  .bandlabel{position:absolute;left:8px;font-size:11px;font-weight:600;letter-spacing:.5px;opacity:.65}
+  .yearline{stroke:#dbe3ee;stroke-width:1;stroke-dasharray:3 4}
+  .yeartxt{fill:#94a3b8;font-size:12px;font-weight:600}
+  .edge{fill:none;stroke:#a9b7cc;stroke-width:1.3;opacity:.62;transition:opacity .15s,stroke-width .15s,stroke .15s}
+  .edge.rel{stroke:#475569;stroke-width:2.2;opacity:1}
+  #drawer{position:fixed;right:0;top:0;bottom:0;width:440px;max-width:92vw;background:#fff;border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(15,30,55,.12);transform:translateX(105%);transition:transform .25s ease;z-index:60;overflow-y:auto;padding:26px 28px}
+  #drawer.open{transform:translateX(0)}
+  #drawer .close{position:absolute;right:18px;top:16px;border:none;background:#f1f5f9;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:17px;color:var(--muted)}
+  #drawer h2{margin:4px 0 4px;font-size:22px;font-weight:650;padding-right:36px}
+  #drawer .tag{display:inline-block;font-size:11px;color:#fff;border-radius:999px;padding:2px 9px;margin-right:6px}
+  #drawer .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+  #drawer .fact{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  #drawer .fact .l{font-size:10px;color:var(--muted)}
+  #drawer .fact .v{font-size:13px;font-weight:600;margin-top:2px}
+  #drawer h3{font-size:13px;margin:20px 0 7px;color:var(--muted);font-weight:600}
+  #drawer p.desc{margin:0;font-size:13.5px;line-height:1.75}
+  #drawer .link{display:block;padding:9px 11px;border:1px solid var(--line);border-radius:9px;text-decoration:none;margin:6px 0;font-size:12px;color:#1d4ed8;word-break:break-all}
+  #drawer .link:hover{background:#f8fafc}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:11px;margin:3px 4px 3px 0;cursor:pointer;background:#fff}
+  .pill:hover{background:#f1f5f9}
+  #modal{position:fixed;inset:0;background:rgba(15,30,55,.35);display:none;align-items:center;justify-content:center;z-index:80;padding:24px}
+  #modal .box{background:#fff;border-radius:16px;width:760px;max-width:100%;padding:22px;box-shadow:0 20px 60px rgba(15,30,55,.25)}
+  #modal h3{margin:0 0 6px;font-size:17px}
+  #modal p{margin:0 0 12px;font-size:12px;color:var(--muted)}
+  #modal textarea{width:100%;height:340px;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.5;resize:vertical;color:var(--ink)}
+  #modal .bar{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+  .err{color:#dc2626;font-size:12px;margin-right:auto}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="foldBtn" id="foldBtn">收起介绍 ▲</button>
+  <h1>多模态大模型进化谱系</h1>
+  <p>从 2021 年 CLIP 的图文对齐，到 2025 年原生统一架构与多模态智能体 —— 一条按时间与能力阶段双轴展开的进化链</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="intro">
+  <div class="stage" style="--c:var(--align)"><h3>① 模态对齐 <span class="yr">2021—2023</span></h3><p>解决"图像与文字不在同一个表征空间"的问题。用对比学习把两种模态映射到共享嵌入空间，让模型第一次理解图文对应关系。代表：CLIP。</p></div>
+  <div class="stage" style="--c:var(--fusion)"><h3>② 模态融合 <span class="yr">2022—2024</span></h3><p>对齐只能检索，不能对话。于是用 Q-Former / MLP 投影等轻量连接器，把冻结的视觉编码器接到大语言模型上，获得视觉问答与指令跟随能力。代表：BLIP-2、LLaVA。</p></div>
+  <div class="stage" style="--c:var(--unify)"><h3>③ 理解生成统一 <span class="yr">2023—2025</span></h3><p>拼接式架构延迟高、模态间信息损耗大。转向端到端原生多模态，一个模型同时理解与生成图像、音频、视频。代表：GPT-4o、Gemini、InternVL3。</p></div>
+  <div class="stage" style="--c:var(--reason)"><h3>④ 推理与智能体 <span class="yr">2024—2025</span></h3><p>能"看懂"之后还要能"想明白、做得到"。引入长思维链、显式思考与工具调用，模型开始处理长视频、GUI 操作与具身规划。代表：Gemini 2.5、Qwen3-VL。</p></div>
+</div>
+
+<div class="toolbar">
+  <span style="font-size:12px;color:var(--muted)">阶段</span>
+  <div class="chip on" data-stage="align">对齐</div>
+  <div class="chip on" data-stage="fusion">融合</div>
+  <div class="chip on" data-stage="unify">统一</div>
+  <div class="chip on" data-stage="reason">推理</div>
+  <div class="sep"></div>
+  <span style="font-size:12px;color:var(--muted)">地区</span>
+  <div class="chip on" data-region="all">全部</div>
+  <div class="chip" data-region="cn">国内</div>
+  <div class="chip" data-region="global">国外</div>
+  <div class="sep"></div>
+  <div class="chip" id="onlyOpen">仅开源</div>
+  <input type="text" id="search" placeholder="搜索模型 / 机构…">
+  <div class="zoom">
+    <button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button>
+    <button id="zoomFit" title="适应宽度">⤢</button>
+    <button id="dataBtn" title="导入导出数据" style="width:auto;padding:0 10px;font-size:11px">数据</button>
+  </div>
+</div>
+
+<div class="hint">横向 = 时间，纵向 = 能力阶段分带 · 点击节点查看开源地址、B 站教程与完整进化信息 · 箭头表示技术传承关系</div>
+
+<div class="viewport" id="viewport">
+  <div class="sizer" id="sizer">
+    <div class="canvas" id="canvas">
+      <svg id="edges" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#a9b7cc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+      </svg>
+      <div id="nodes"></div>
+    </div>
+  </div>
+</div>
+
+<div id="drawer"></div>
+
+<div id="modal">
+  <div class="box">
+    <h3>数据管理 · 扩展谱系树</h3>
+    <p>下方为完整模型数据（JSON）。新增模型时追加一个对象即可；字段说明：id 唯一短名、name 名称、org 机构、date "YYYY-MM"、category 为 align/fusion/unify/reason 之一、parents 为前驱 id 数组、why 进化原因、core 核心功能、openSource 布尔、repo 开源地址、paper 论文地址、videos 为 B 站视频数组、region 为 cn/global。</p>
+    <textarea id="jsonBox" spellcheck="false"></textarea>
+    <div class="bar"><span class="err" id="err"></span><button class="btn" id="exportBtn">复制到剪贴板</button><button class="btn" id="resetBtn">还原</button><button class="btn" id="applyBtn" style="background:#2563eb;color:#fff;border-color:#2563eb">应用数据</button><button class="btn" id="closeModal">关闭</button></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   可扩展数据区：以后调研到新模型，直接在 MODELS 数组里追加一个对象。
+   videos 字段可挂 B 站训练/部署教程，结构见已有条目。
+   ============================================================ */
+const MODELS = [
+  {id:"clip",name:"CLIP",org:"OpenAI",date:"2021-01",category:"align",parents:[],why:"解决视觉与文本表征空间不一致的问题，用对比学习对齐图文嵌入",core:"零样本图像分类与图文相似度检索，成为后续多模态模型的视觉编码器底座",openSource:true,repo:"https://github.com/openai/CLIP",paper:"https://arxiv.org/abs/2103.00020",region:"global",videos:[]},
+  {id:"dalle",name:"DALL·E",org:"OpenAI",date:"2021-01",category:"unify",parents:[],why:"突破固定类别标签与专用架构限制，用自回归 Transformer 实现零样本图像生成",core:"根据自然语言描述直接生成图像，开启大规模文本到图像生成范式",openSource:false,repo:"",paper:"https://arxiv.org/abs/2102.12092",region:"global",videos:[]},
+  {id:"blip",name:"BLIP",org:"Salesforce",date:"2022-01",category:"unify",parents:["clip"],why:"此前模型偏重理解或生成单一任务，且依赖噪声图文对，需要自举清洗监督信号",core:"用字幕生成与噪声过滤统一图文理解和生成，支持检索、描述与视觉问答",openSource:true,repo:"https://github.com/salesforce/BLIP",paper:"https://arxiv.org/abs/2201.12086",region:"global",videos:[{title:"多模态论文串讲·下【论文精读·49】",url:"https://www.bilibili.com/video/BV1fA411Z772",up:"",desc:"科普"}]},
+  {id:"flamingo",name:"Flamingo",org:"DeepMind",date:"2022-04",category:"fusion",parents:["clip"],why:"冻结的视觉与语言模型缺乏高效桥接，需要从图文交错网页中学习少样本上下文能力",core:"Perceiver 重采样与门控交叉注意力支持图像视频输入及少样本 VQA、描述生成",openSource:false,repo:"",paper:"https://arxiv.org/abs/2204.14198",region:"global",videos:[{title:"一次学懂多模态算法：flamingo",url:"https://www.bilibili.com/video/BV1QszNYzE1r",up:"",desc:"科普"}]},
+  {id:"stable_diffusion",name:"Stable Diffusion",org:"Stability AI / CompVis",date:"2022-08",category:"unify",parents:["clip"],why:"像素空间扩散训练与推理成本过高，难以单卡部署，需要在潜空间降维并引入文本条件",core:"在潜空间扩散并以 CLIP 文本编码器条件化，实现消费级显卡上的高质量文生图",openSource:true,repo:"https://github.com/CompVis/stable-diffusion",paper:"https://arxiv.org/abs/2112.10752",region:"global",videos:[{title:"2025最新 Stable Diffusion 全套保姆级教程（秋叶）",url:"https://www.bilibili.com/video/BV14UQ2Y7ErL",up:"",desc:"训练"},{title:"108集全 从零开始学 Stable Diffusion",url:"https://www.bilibili.com/video/BV1PAoTY5EqR",up:"",desc:"训练"}]},
+  {id:"blip2",name:"BLIP-2",org:"Salesforce",date:"2023-01",category:"fusion",parents:["blip","clip","flamingo"],why:"端到端训练大规模多模态模型代价高昂，需要冻结视觉编码器与 LLM、只训练轻量桥接",core:"Q-Former 两阶段预训练桥接冻结视觉编码器与 LLM，低成本实现零样本指令生成",openSource:true,repo:"https://github.com/salesforce/LAVIS",paper:"https://arxiv.org/abs/2301.12597",region:"global",videos:[{title:"AI论文精读之多模态大模型 BLIP-2",url:"https://www.bilibili.com/video/BV18u4y137ZV",up:"",desc:"科普"}]},
+  {id:"kosmos1",name:"KOSMOS-1",org:"Microsoft",date:"2023-02",category:"fusion",parents:["flamingo"],why:"纯语言模型无法感知图像，缺少能统一处理交错图文、上下文学习与指令跟随的模型",core:"从零训练的交错图文多模态大模型，支持零样本对话、VQA 与多模态思维链",openSource:false,repo:"",paper:"https://arxiv.org/abs/2302.14045",region:"global",videos:[]},
+  {id:"palm_e",name:"PaLM-E",org:"Google",date:"2023-03",category:"reason",parents:["flamingo"],why:"语言模型难以连接真实世界连续传感器信号，机器人任务缺少统一的多模态推理模型",core:"把图像、状态估计与文本编码为多模态句子，驱动机器人规划与具身推理任务",openSource:false,repo:"",paper:"https://arxiv.org/abs/2303.03378",region:"global",videos:[]},
+  {id:"llava",name:"LLaVA",org:"威斯康星大学 / Microsoft",date:"2023-04",category:"fusion",parents:["blip2","clip"],why:"视觉语言模型缺乏遵循自然语言指令的对话能力，需低成本构造多模态指令数据",core:"用 GPT-4 生成视觉指令数据并微调，连接视觉编码器与 LLM 实现通用视觉对话",openSource:true,repo:"https://github.com/haotian-liu/LLaVA",paper:"https://arxiv.org/abs/2304.08485",region:"global",videos:[]},
+  {id:"minigpt4",name:"MiniGPT-4",org:"KAUST",date:"2023-04",category:"fusion",parents:["blip2","clip"],why:"GPT-4 多模态技术细节未公开，需要验证单层对齐强 LLM 能否涌现类似高级能力",core:"冻结视觉编码器与 Vicuna，仅一层投影对齐即可生成详细描述与从草图建网站",openSource:true,repo:"https://github.com/Vision-CAIR/MiniGPT-4",paper:"https://arxiv.org/abs/2304.10592",region:"global",videos:[]},
+  {id:"instructblip",name:"InstructBLIP",org:"Salesforce",date:"2023-05",category:"fusion",parents:["blip2"],why:"视觉语言指令微调缺少系统研究，BLIP-2 的 Q-Former 不能按指令提取相关视觉特征",core:"引入指令感知 Q-Former 并统一 26 个数据集微调，显著提升零样本泛化与 VQA 表现",openSource:true,repo:"https://github.com/salesforce/LAVIS/tree/main/projects/instructblip",paper:"https://arxiv.org/abs/2305.06500",region:"global",videos:[{title:"InstructBLIP 利用指令微调训练的多模态大模型",url:"https://www.bilibili.com/video/BV1Le41167DX",up:"",desc:"科普"}]},
+  {id:"qwen_vl",name:"Qwen-VL",org:"阿里巴巴",date:"2023-08",category:"fusion",parents:["blip2"],why:"解决中文场景下图文理解与细粒度定位不足，需支持多图对话与视觉 grounding",core:"统一视觉语言模型，支持多图对话、视觉定位与 OCR，中文场景表现突出",openSource:true,repo:"https://github.com/QwenLM/Qwen-VL",paper:"https://arxiv.org/abs/2308.12966",region:"cn",videos:[{title:"基于 DeepSeek+Qwen VL 多模态搭建医学影像分析系统",url:"https://www.bilibili.com/video/BV1CadVY9EHb",up:"",desc:"部署"}]},
+  {id:"gpt4v",name:"GPT-4V",org:"OpenAI",date:"2023-09",category:"fusion",parents:[],why:"纯文本大模型无法读取图像，用户需要对截图、图表等真实视觉输入做理解推理",core:"支持图像输入的闭源前沿模型，实现 OCR、图表分析、视觉推理与多模态对话",openSource:false,repo:"",paper:"https://arxiv.org/abs/2303.08774",region:"global",videos:[]},
+  {id:"llava15",name:"LLaVA-1.5",org:"威斯康星大学 / Microsoft",date:"2023-10",category:"fusion",parents:["llava"],why:"原始 LLaVA 的简单线性连接器能力有限，需要更强视觉编码器与 MLP 投影提升基线",core:"改用 CLIP-ViT-L-336 与 MLP 投影并引入学术 VQA 数据，11 项基准达 SOTA 且训练高效",openSource:true,repo:"https://github.com/haotian-liu/LLaVA",paper:"https://arxiv.org/abs/2310.03744",region:"global",videos:[]},
+  {id:"internvl",name:"InternVL 书生·万象",org:"上海人工智能实验室",date:"2023-12",category:"align",parents:["blip2"],why:"开源模型视觉编码器规模偏小、图文对齐不充分，需缩小与闭源模型的差距",core:"将视觉编码器扩展至 6B 并渐进对齐 LLM，支持图文检索、描述与多轮对话",openSource:true,repo:"https://github.com/OpenGVLab/InternVL",paper:"https://arxiv.org/abs/2312.14269",region:"cn",videos:[{title:"多模态大模型发展简述及其微调部署实践（InternVL2 为例）",url:"https://www.bilibili.com/video/BV1nESCYWEnN",up:"",desc:"微调/部署"}]},
+  {id:"gemini",name:"Gemini",org:"Google DeepMind",date:"2023-12",category:"unify",parents:[],why:"既有模型多为文本与视觉拼接，需要从底层原生统一处理图像、音频、视频与文本",core:"原生多模态模型家族支持跨模态推理，Ultra 在 MMLU 达到人类专家水平",openSource:false,repo:"",paper:"https://arxiv.org/abs/2312.11805",region:"global",videos:[]},
+  {id:"llavanext",name:"LLaVA-NeXT",org:"威斯康星大学 / Microsoft",date:"2024-01",category:"fusion",parents:["llava15","clip"],why:"固定低分辨率输入丢失视觉细节，导致 OCR 与细粒度世界知识推理能力受限",core:"AnyRes 动态高分辨率切图与增强指令数据，显著提升 OCR、细节推理与场景对话",openSource:true,repo:"https://github.com/haotian-liu/LLaVA",paper:"",region:"global",videos:[]},
+  {id:"yi_vl",name:"Yi-VL",org:"零一万物",date:"2024-01",category:"align",parents:["llava"],why:"中文多模态开源选择有限，需基于强双语基座快速获得图文理解与对话能力",core:"基于 LLaVA 架构三阶段训练，支持中英文图文理解、OCR 与视觉问答对话",openSource:true,repo:"https://github.com/01-ai/Yi/tree/main/VL",paper:"",region:"cn",videos:[{title:"Yi-VL-34B 三卡 3090 运行，图片内容转文字",url:"https://www.bilibili.com/video/BV1BB421z7oA",up:"",desc:"部署"},{title:"Yi-VL-34B 用两张 A40 显卡跑起来",url:"https://www.bilibili.com/video/BV1Q5411y7AG",up:"漆妮妮",desc:"部署"}]},
+  {id:"gemini15",name:"Gemini 1.5",org:"Google DeepMind",date:"2024-02",category:"reason",parents:["gemini"],why:"长文档、长视频与音频输入超出常规上下文，需要跨模态长上下文检索与推理",core:"MoE 架构支持百万级 token 上下文，实现长视频音频理解与细粒度跨模态检索推理",openSource:false,repo:"",paper:"https://arxiv.org/abs/2403.05530",region:"global",videos:[]},
+  {id:"deepseek_vl",name:"DeepSeek-VL",org:"深度求索",date:"2024-03",category:"fusion",parents:["llava"],why:"主流模型采用固定低分辨率输入，OCR 与小目标识别差，需真实场景高分辨率理解",core:"双视觉编码器配合三阶段训练，支持高分辨率图文理解、表格与场景文本识别",openSource:true,repo:"https://github.com/deepseek-ai/DeepSeek-VL",paper:"https://arxiv.org/abs/2403.05525",region:"cn",videos:[]},
+  {id:"step_1v",name:"Step-1V",org:"阶跃星辰",date:"2024-03",category:"fusion",parents:["llava"],why:"多模态理解与生成割裂，需在中文文档、图表与视频理解上对标 GPT-4V",core:"千亿参数多模态模型，擅长中文 OCR、图表解析与视频理解，OpenCompass 表现领先",openSource:false,repo:"",paper:"",region:"cn",videos:[]},
+  {id:"step_2",name:"Step-2",org:"阶跃星辰",date:"2024-03",category:"reason",parents:["step_1v"],why:"千亿模型智能上限有限，需验证万亿参数 Scaling Law 并支撑多模态统一路线",core:"万亿参数 MoE 基座，探索深度智能，为 Step 系列理解生成统一提供语言底座",openSource:false,repo:"",paper:"",region:"cn",videos:[]},
+  {id:"minicpm_v",name:"MiniCPM-V",org:"面壁智能 / 清华",date:"2024-04",category:"align",parents:["llava"],why:"云端多模态模型难以端侧部署，需在手机等终端实现 GPT-4V 级理解能力",core:"视觉编码器、压缩层与 LLM 架构，2.8B 参数实现图文理解与端侧高效推理",openSource:true,repo:"https://github.com/OpenBMB/MiniCPM-V",paper:"https://arxiv.org/abs/2408.01800",region:"cn",videos:[]},
+  {id:"idefics2",name:"IDEFICS 2",org:"Hugging Face",date:"2024-04",category:"fusion",parents:["flamingo","blip2"],why:"Flamingo 类交错图文模型不开放权重，社区缺少可商用可微调的 8B 级多模态底座",core:"8B 开源模型支持任意交错图文输入与强 OCR，Apache-2.0 并公开训练数据",openSource:true,repo:"https://huggingface.co/HuggingFaceM4/idefics2-8b",paper:"https://arxiv.org/abs/2405.02246",region:"global",videos:[]},
+  {id:"minicpm_llama3_v25",name:"MiniCPM-Llama3-V 2.5",org:"面壁智能 / 清华",date:"2024-05",category:"fusion",parents:["minicpm_v"],why:"端侧模型 OCR 与多语言能力不足，需在 8B 规模上超越主流商用闭源模型",core:"基于 Llama3-8B 与自适应视觉编码，支持 180 万像素 OCR、30+ 语言与端侧部署",openSource:true,repo:"https://github.com/OpenBMB/MiniCPM-V",paper:"https://arxiv.org/abs/2408.01800",region:"cn",videos:[]},
+  {id:"gpt4o",name:"GPT-4o",org:"OpenAI",date:"2024-05",category:"unify",parents:["gpt4v"],why:"多模态系统由多个模型拼接导致延迟高，语音与视觉交互不够自然和实时",core:"端到端原生全模态模型，实时处理文本音频图像视频输入并生成多模态输出",openSource:false,repo:"",paper:"",region:"global",videos:[]},
+  {id:"glm_4v",name:"GLM-4V-9B",org:"智谱 AI",date:"2024-06",category:"fusion",parents:["blip2"],why:"开源视觉模型部署成本高、中文图表与 OCR 能力弱，需轻量高分辨率方案",core:"基于 GLM 基座直接混合图文训练，支持 1120×1120 输入与多轮视觉问答",openSource:true,repo:"https://github.com/THUDM/GLM-4",paper:"",region:"cn",videos:[{title:"开源通用视觉语言模型 GLM-4.1V-Thinking 技术分享",url:"https://www.bilibili.com/video/BV1xzGczfEYU",up:"",desc:"科普"}]},
+  {id:"internvl2",name:"InternVL2",org:"上海人工智能实验室",date:"2024-07",category:"fusion",parents:["internvl"],why:"开源模型与 GPT-4o 差距明显，需通过渐进式扩展覆盖更多模态与参数尺寸",core:"渐进式对齐训练，支持图文视频与医学数据输入，可输出边界框和掩码",openSource:true,repo:"https://github.com/OpenGVLab/InternVL",paper:"",region:"cn",videos:[{title:"多模态大模型发展简述及其微调部署实践（InternVL2 为例）",url:"https://www.bilibili.com/video/BV1nESCYWEnN",up:"",desc:"微调/部署"}]},
+  {id:"hunyuan_vision",name:"Hunyuan-Vision",org:"腾讯",date:"2024-08",category:"fusion",parents:["llava"],why:"中文多模态评测与真实场景能力不足，需 MoE 架构支撑任意分辨率与实用理解",core:"国内首个 MoE 多模态理解模型，支持任意长宽比与 7K 分辨率，中文场景领先",openSource:false,repo:"",paper:"",region:"cn",videos:[]},
+  {id:"qwen2_vl",name:"Qwen2-VL",org:"阿里巴巴",date:"2024-09",category:"fusion",parents:["qwen_vl"],why:"固定分辨率与位置编码限制任意尺寸图像及视频理解，需统一图文视频建模",core:"提出原生动态分辨率与 M-RoPE，支持任意分辨率图像与长视频理解",openSource:true,repo:"https://github.com/QwenLM/Qwen2-VL",paper:"https://arxiv.org/abs/2409.12191",region:"cn",videos:[{title:"01 视觉大模型数据集制作流程 qwen2-vl",url:"https://www.bilibili.com/video/BV1opPueXEix",up:"",desc:"训练"},{title:"02 使用 LLaMA-Factory 微调训练 Qwen2-VL-7B 环境安装与模型下载",url:"https://www.bilibili.com/video/BV1DjPheTEsF",up:"",desc:"微调"}]},
+  {id:"llama32vision",name:"Llama 3.2 Vision",org:"Meta",date:"2024-09",category:"fusion",parents:["clip"],why:"开放权重模型缺乏强视觉能力，需要在中等规模补齐图文理解与长上下文",core:"11B 与 90B 开放权重视觉模型，支持图文输入、128K 上下文与文档图表理解",openSource:true,repo:"https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct",paper:"",region:"global",videos:[]},
+  {id:"pixtral",name:"Pixtral 12B",org:"Mistral AI",date:"2024-09",category:"fusion",parents:[],why:"Mistral 缺少多模态模型，需要在中等规模开放权重模型中支持任意数量尺寸图像",core:"12B 模型配 4 亿参数视觉编码器，支持可变分辨率多图输入与文档图表理解",openSource:true,repo:"https://huggingface.co/mistralai/Pixtral-12B-2409",paper:"",region:"global",videos:[]},
+  {id:"molmo",name:"Molmo",org:"Allen Institute for AI",date:"2024-09",category:"fusion",parents:["clip","llava"],why:"强开源 VLM 依赖闭源模型合成数据，社区缺少从零构建且完全开放权重与数据的方案",core:"用人工采集的 PixMo 数据训练，开放权重与数据，支持细粒度描述、计数与指代表达",openSource:true,repo:"https://github.com/allenai/molmo",paper:"https://arxiv.org/abs/2409.17146",region:"global",videos:[]},
+  {id:"deepseek_vl2",name:"DeepSeek-VL2",org:"深度求索",date:"2024-12",category:"fusion",parents:["deepseek_vl"],why:"固定分辨率编码器难处理极端宽高比，密集架构吞吐低，需引入 MoE 与动态切片",core:"动态切片视觉编码结合 DeepSeekMoE 与 MLA，支持高分辨率、OCR 与视觉定位",openSource:true,repo:"https://github.com/deepseek-ai/DeepSeek-VL2",paper:"https://arxiv.org/abs/2412.10302",region:"cn",videos:[]},
+  {id:"baichuan_omni",name:"Baichuan-Omni-1.5",org:"百川智能",date:"2025-01",category:"unify",parents:["llava"],why:"开源模型多仅支持图文，缺乏覆盖音频等全模态的统一理解与实时交互能力",core:"基于 Qwen2.5-7B 端到端训练，支持文本图像视频音频输入与文本语音输出",openSource:true,repo:"https://github.com/baichuan-inc/Baichuan-Omni-1.5",paper:"https://arxiv.org/abs/2501.15368",region:"cn",videos:[]},
+  {id:"qwen25_vl",name:"Qwen2.5-VL",org:"阿里巴巴",date:"2025-01",category:"reason",parents:["qwen2_vl"],why:"长视频与文档场景时序定位弱，需秒级事件捕获、结构化输出与视觉 Agent",core:"引入窗口注意力与绝对时间编码，支持长视频秒级定位、文档解析与精准 grounding",openSource:true,repo:"https://github.com/QwenLM/Qwen2.5-VL",paper:"https://arxiv.org/abs/2502.13923",region:"cn",videos:[{title:"Qwen2.5-VL 本地部署！最强视觉 AI 大模型实测",url:"https://www.bilibili.com/video/BV1TpAie1E8U",up:"零度解说",desc:"部署"},{title:"4060Ti16G 安装 Qwen2.5-VL 实时调用摄像头图像识别",url:"https://www.bilibili.com/video/BV1D5FLeUEG2",up:"",desc:"部署"}]},
+  {id:"gemini25",name:"Gemini 2.5",org:"Google DeepMind",date:"2025-03",category:"reason",parents:["gemini15"],why:"长上下文模型缺少显式推理能力，复杂编码与数学任务需要思考链与工具调用",core:"引入显式思考与原生工具调用，支持图像音频视频输入、百万 token 上下文及 Agent 任务",openSource:false,repo:"",paper:"",region:"global",videos:[]},
+  {id:"kimi_vl",name:"Kimi-VL",org:"月之暗面",date:"2025-04",category:"reason",parents:["deepseek_vl2"],why:"开源 VLM 多为稠密架构、上下文短且缺长思维链，需高效 MoE 与长上下文推理",core:"MoonViT 原生分辨率加 Moonlight MoE，128K 上下文，支持推理与多轮 Agent 任务",openSource:true,repo:"https://github.com/MoonshotAI/Kimi-VL",paper:"https://arxiv.org/abs/2504.07491",region:"cn",videos:[]},
+  {id:"internvl3",name:"InternVL3",org:"上海人工智能实验室",date:"2025-04",category:"unify",parents:["internvl2"],why:"先训语言模型再加视觉能力导致模态割裂，需单阶段联合学习语言与多模态",core:"原生多模态预训练与混合偏好优化，支持 GUI 智能体、图纸理解与空间推理",openSource:true,repo:"https://github.com/OpenGVLab/InternVL",paper:"https://arxiv.org/abs/2504.10479",region:"cn",videos:[]},
+  {id:"llama4",name:"Llama 4",org:"Meta",date:"2025-04",category:"fusion",parents:["llama32vision"],why:"前期视觉模型为后融合且上下文有限，需要原生早期融合与超长上下文的开放模型",core:"MoE 架构原生融合图文与视频，Scout 支持 10M token 上下文并开放权重",openSource:true,repo:"https://github.com/meta-llama/llama-models",paper:"",region:"global",videos:[]},
+  {id:"glm_45v",name:"GLM-4.5V",org:"智谱 AI",date:"2025-08",category:"reason",parents:["glm_4v"],why:"视觉推理缺少可扩展强化学习，需在 STEM、GUI Agent 与长文档上提升思考能力",core:"基于 GLM-4.5-Air 与 RLCS 强化学习，106B 参数支持思考开关与全场景视觉推理",openSource:true,repo:"https://github.com/zai-org/GLM-V",paper:"https://arxiv.org/abs/2507.01006",region:"cn",videos:[]},
+  {id:"minicpm_v45",name:"MiniCPM-V 4.5",org:"面壁智能 / 清华",date:"2025-08",category:"reason",parents:["minicpm_llama3_v25"],why:"视频多按 1fps 抽帧丢失动态信息，端侧难兼顾高刷理解与长视频推理",core:"8B 参数配合 3D-Resampler 实现 96 倍压缩与高刷视频理解，支持快慢思考切换",openSource:true,repo:"https://github.com/OpenBMB/MiniCPM-o",paper:"",region:"cn",videos:[]},
+  {id:"gpt5",name:"GPT-5",org:"OpenAI",date:"2025-08",category:"reason",parents:["gpt4o"],why:"全模态模型在多步推理与可靠性上仍有不足，需要统一架构下更强的视觉视频推理",core:"统一多模态推理模型，在图表、视频、空间与科学推理上达 SOTA 并降低幻觉",openSource:false,repo:"",paper:"",region:"global",videos:[]},
+  {id:"qwen3_vl",name:"Qwen3-VL",org:"阿里巴巴",date:"2025-09",category:"reason",parents:["qwen25_vl"],why:"前代在长上下文、视觉 Agent 与三维空间推理上不足，需更强的多模态思考能力",core:"Dense 与 MoE 双架构，原生 256K 上下文，支持 GUI 智能体、长视频与强推理",openSource:true,repo:"https://github.com/QwenLM/Qwen3-VL",paper:"https://arxiv.org/abs/2511.21631",region:"cn",videos:[]}
+];
+
+/* ============================================================
+   以下为渲染逻辑，一般无需修改
+   ============================================================ */
+const CAT={align:{label:"模态对齐",color:"#2563eb"},fusion:{label:"模态融合",color:"#0d9488"},unify:{label:"理解生成统一",color:"#7c3aed"},reason:{label:"推理与智能体",color:"#ea580c"}};
+const ORDER=["align","fusion","unify","reason"];
+const MONTH_W=30,NODE_W=148,NODE_H=46,GAP_X=16,ROW_H=62,BAND_PAD=16,BAND_GAP=22,TOP=84,LEFT=96,RIGHT=60;
+let modelData=JSON.parse(JSON.stringify(MODELS));
+let scale=1,baseW=0,baseH=0,visible=new Set(),nodeEls={},edgeEls=[],selected=null;
+
+const $=s=>document.querySelector(s);
+const mi=d=>{const[y,m]=d.split("-").map(Number);return(y-2021)*12+(m-1)};
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function stats(){
+  const n=modelData.length,os=modelData.filter(m=>m.openSource).length;
+  const vd=modelData.reduce((a,m)=>a+(m.videos?m.videos.length:0),0);
+  const dates=modelData.map(m=>m.date).sort();
+  $("#stats").innerHTML=`<div class="stat"><b>${n}</b><span>个模型节点</span></div><div class="stat"><b>${os}</b><span>开源</span></div><div class="stat"><b>${modelData.filter(m=>m.region==="cn").length}</b><span>国内</span></div><div class="stat"><b>${vd}</b><span>条 B 站教程</span></div><div class="stat"><b>${dates[0]} → ${dates[dates.length-1]}</b><span>时间跨度</span></div>`;
+}
+
+function layout(){
+  const maxM=Math.max(...modelData.map(m=>mi(m.date)));
+  baseW=LEFT+maxM*MONTH_W+NODE_W+RIGHT;
+  const byCat={};ORDER.forEach(c=>byCat[c]=[]);
+  modelData.forEach(m=>{if(!CAT[m.category])m.category="fusion";byCat[m.category].push(m)});
+  let y=TOP;const bands=[];
+  ORDER.forEach(c=>{
+    const rows=[];const list=byCat[c].slice().sort((a,b)=>mi(a.date)-mi(b.date));
+    list.forEach(m=>{
+      const x=LEFT+mi(m.date)*MONTH_W;
+      let r=rows.findIndex(right=>right+GAP_X<=x);
+      if(r<0){r=rows.length;rows.push(0)}
+      rows[r]=x+NODE_W;m._x=x;m._y=y+BAND_PAD+r*ROW_H;
+    });
+    const h=Math.max(1,rows.length)*ROW_H+BAND_PAD*2;
+    bands.push({c,y,h});y+=h+BAND_GAP;
+  });
+  baseH=y+20;
+  return bands;
+}
+
+function render(){
+  stats();
+  const bands=layout();
+  const svg=$("#edges"),nodes=$("#nodes");
+  svg.setAttribute("width",baseW);svg.setAttribute("height",baseH);
+  svg.innerHTML='<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#a9b7cc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>';
+  nodes.innerHTML="";nodeEls={};edgeEls=[];
+  bands.forEach(b=>{
+    const d=document.createElement("div");d.className="bandlabel";
+    d.style.cssText=`top:${b.y+3}px;color:${CAT[b.c].color}`;d.textContent=CAT[b.c].label+" ▸";nodes.appendChild(d);
+  });
+  const minY=TOP,maxY=baseH;
+  const yrs=[...new Set(modelData.map(m=>m.date.slice(0,4)))].sort();
+  yrs.forEach(yr=>{
+    const x=LEFT+mi(yr+"-01")*MONTH_W;
+    const l=document.createElementNS("http://www.w3.org/2000/svg","line");
+    l.setAttribute("x1",x);l.setAttribute("y1",minY-18);l.setAttribute("x2",x);l.setAttribute("y2",maxY-30);
+    l.setAttribute("class","yearline");svg.appendChild(l);
+    const t=document.createElementNS("http://www.w3.org/2000/svg","text");
+    t.setAttribute("x",x+4);t.setAttribute("y",minY-24);t.setAttribute("class","yeartxt");t.textContent=yr;svg.appendChild(t);
+  });
+  const map={};modelData.forEach(m=>map[m.id]=m);
+  modelData.forEach(m=>{
+    (m.parents||[]).forEach(pid=>{
+      const p=map[pid];if(!p)return;
+      const x1=p._x+NODE_W,y1=p._y+NODE_H/2,x2=m._x,y2=m._y+NODE_H/2;
+      const dx=x2-x1,c1x=dx>46?x1+dx*.5:x1+34,c2x=dx>46?x2-dx*.5:x2-34;
+      const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+      path.setAttribute("d",`M${x1} ${y1} C${c1x} ${y1} ${c2x} ${y2} ${x2-4} ${y2}`);
+      path.setAttribute("class","edge");path.setAttribute("marker-end","url(#arw)");
+      path.dataset.from=pid;path.dataset.to=m.id;svg.appendChild(path);edgeEls.push(path);
+    });
+  });
+  modelData.forEach(m=>{
+    const el=document.createElement("div");el.className="node";el.dataset.id=m.id;
+    el.style.cssText=`left:${m._x}px;top:${m._y}px;--c:${CAT[m.category].color}`;
+    const vd=(m.videos&&m.videos.length)?`<span class="dot" style="background:#f97316"></span>`:"";
+    const od=m.openSource?`<span class="dot" style="background:#22c55e"></span>`:`<span class="dot" style="background:#cbd5e1"></span>`;
+    el.innerHTML=`<div class="nm">${esc(m.name)}</div><div class="meta">${esc(m.org)} · ${esc(m.date)}</div><div class="badges">${vd}${od}</div>`;
+    el.addEventListener("mouseenter",()=>highlight(m));
+    el.addEventListener("mouseleave",clearHi);
+    el.addEventListener("click",()=>openDrawer(m));
+    nodes.appendChild(el);nodeEls[m.id]=el;
+  });
+  $("#canvas").style.width=baseW+"px";$("#canvas").style.height=baseH+"px";
+  applyZoom();applyFilter();
+}
+
+function openDrawer(m){
+  selected=m.id;Object.values(nodeEls).forEach(el=>el.classList.toggle("sel",el.dataset.id===m.id));
+  const map={};modelData.forEach(x=>map[x.id]=x);
+  const parents=(m.parents||[]).map(p=>map[p]).filter(Boolean);
+  const children=modelData.filter(x=>(x.parents||[]).includes(m.id));
+  const vids=(m.videos||[]).map(v=>`<a class="link" href="${esc(v.url)}" target="_blank" rel="noopener">▶ [${esc(v.desc)}] ${esc(v.title)}${v.up?" · UP:"+esc(v.up):""}</a>`).join("");
+  const d=$("#drawer");
+  d.innerHTML=`<button class="close" onclick="this.parentNode.classList.remove('open')">×</button>
+    <span class="tag" style="background:${CAT[m.category].color}">${CAT[m.category].label}</span>
+    <span class="tag" style="background:${m.region==="cn"?"#334155":"#64748b"}">${m.region==="cn"?"国内":"国外"}</span>
+    <span class="tag" style="background:${m.openSource?"#16a34a":"#94a3b8"}">${m.openSource?"开源":"闭源"}</span>
+    <h2>${esc(m.name)}</h2><p style="color:var(--muted);margin:0;font-size:12px">${esc(m.org)} · ${esc(m.date)}</p>
+    <div class="facts"><div class="fact"><div class="l">进化阶段</div><div class="v">${CAT[m.category].label}</div></div><div class="fact"><div class="l">发布时间</div><div class="v">${esc(m.date)}</div></div></div>
+    <h3>为什么会出现 · 进化动因</h3><p class="desc">${esc(m.why)}</p>
+    <h3>进化后的核心功能</h3><p class="desc">${esc(m.core)}</p>
+    <h3>技术传承 · 来自</h3><div>${parents.length?parents.map(p=>`<span class="pill" data-go="${p.id}">${esc(p.name)} ↗</span>`).join(""):'<span style="color:#94a3b8;font-size:12px">起点模型，无前驱</span>'}</div>
+    <h3>影响了 · 后继模型</h3><div>${children.length?children.map(c=>`<span class="pill" data-go="${c.id}">${esc(c.name)} ↗</span>`).join(""):'<span style="color:#94a3b8;font-size:12px">暂无记录的后继</span>'}</div>
+    <h3>资源链接</h3>${m.repo?`<a class="link" href="${esc(m.repo)}" target="_blank" rel="noopener">⌘ 开源仓库 · ${esc(m.repo)}</a>`:""}${m.paper?`<a class="link" href="${esc(m.paper)}" target="_blank" rel="noopener">📄 论文 · ${esc(m.paper)}</a>`:""}
+    <h3>B 站训练 / 部署 / 解读视频</h3>${vids||'<p style="color:#94a3b8;font-size:12px">暂未收录，可在「数据」中补充 videos 字段</p>'}`;
+  d.classList.add("open");
+  d.querySelectorAll("[data-go]").forEach(p=>p.addEventListener("click",()=>{
+    const target=map[p.dataset.go];if(!target)return;
+    const el=nodeEls[target.id];if(el){$("#viewport").scrollTo({left:Math.max(0,target._x-baseW*.25),top:Math.max(0,target._y-160),behavior:"smooth"})}
+    openDrawer(target);
+  }));
+}
+
+function applyZoom(){
+  $("#canvas").style.transform=`scale(${scale})`;
+  $("#sizer").style.width=(baseW*scale)+"px";$("#sizer").style.height=(baseH*scale)+"px";
+  $("#zoomLabel").textContent=Math.round(scale*100)+"%";
+}
+function applyFilter(){
+  const stages=new Set([...document.querySelectorAll(".chip[data-stage].on")].map(e=>e.dataset.stage));
+  const region=document.querySelector(".chip[data-region].on").dataset.region;
+  const onlyOpen=$("#onlyOpen").classList.contains("on");
+  const q=$("#search").value.trim().toLowerCase();
+  visible=new Set();
+  modelData.forEach(m=>{
+    const ok=stages.has(m.category)&&(region==="all"||m.region===region)&&(!onlyOpen||m.openSource)&&(!q||(m.name+" "+m.org+" "+m.core).toLowerCase().includes(q));
+    if(ok)visible.add(m.id);
+    if(nodeEls[m.id])nodeEls[m.id].style.display=ok?"":"none";
+  });
+  edgeEls.forEach(e=>{e.style.display=(visible.has(e.dataset.from)&&visible.has(e.dataset.to))?"":"none"});
+}
+
+document.querySelectorAll(".chip[data-stage]").forEach(c=>c.addEventListener("click",()=>{
+  if(c.classList.contains("on")&&document.querySelectorAll(".chip[data-stage].on").length===1)return;
+  c.classList.toggle("on");applyFilter();
+}));
+document.querySelectorAll(".chip[data-region]").forEach(c=>c.addEventListener("click",()=>{
+  document.querySelectorAll(".chip[data-region]").forEach(x=>x.classList.remove("on"));c.classList.add("on");applyFilter();
+}));
+$("#onlyOpen").addEventListener("click",()=>{$("#onlyOpen").classList.toggle("on");applyFilter()});
+$("#search").addEventListener("input",applyFilter);
+$("#zoomIn").addEventListener("click",()=>{scale=Math.min(1.6,scale+.1);applyZoom()});
+$("#zoomOut").addEventListener("click",()=>{scale=Math.max(.4,scale-.1);applyZoom()});
+$("#zoomFit").addEventListener("click",()=>{scale=Math.min(1.3,Math.max(.4,($("#viewport").clientWidth-40)/baseW));applyZoom()});
+$("#drawer").addEventListener("click",e=>{if(e.target.id==="drawer")e.target.classList.remove("open")});
+/* 点击画布空白收起详情卡：点在节点或抽屉内则不关闭 */
+$("#viewport").addEventListener("click",e=>{
+  if(e.target.closest(".node"))return;
+  if(e.target.closest("#drawer"))return;
+  $("#drawer").classList.remove("open");
+});
+
+$("#dataBtn").addEventListener("click",()=>{$("#jsonBox").value=JSON.stringify(modelData,null,2);$("#err").textContent="";$("#modal").style.display="flex"});
+$("#closeModal").addEventListener("click",()=>$("#modal").style.display="none");
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")e.target.style.display="none"});
+$("#exportBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#jsonBox").value);$("#err").style.color="#16a34a";$("#err").textContent="已复制"}catch(err){$("#err").style.color="#dc2626";$("#err").textContent="复制失败，请手动选择"}});
+$("#resetBtn").addEventListener("click",()=>{modelData=JSON.parse(JSON.stringify(MODELS));$("#jsonBox").value=JSON.stringify(modelData,null,2);$("#err").textContent="已还原"});
+$("#applyBtn").addEventListener("click",()=>{
+  try{
+    const d=JSON.parse($("#jsonBox").value);
+    if(!Array.isArray(d))throw new Error("顶层必须是数组");
+    const ids=new Set();d.forEach(m=>{if(!m.id||!m.name||!m.date||!m.category)throw new Error("缺少必填字段 id/name/date/category");if(ids.has(m.id))throw new Error("id 重复："+m.id);ids.add(m.id)});
+    modelData=d;render();$("#modal").style.display="none";$("#err").style.color="#16a34a";$("#err").textContent="应用成功";
+  }catch(err){$("#err").style.color="#dc2626";$("#err").textContent="解析失败："+err.message}
+});
+
+/* 悬停高亮：只联动传承线与相邻节点，不弹任何浮层 */
+function highlight(m){
+  const rel=new Set([m.id]);
+  (m.parents||[]).forEach(p=>rel.add(p));
+  modelData.forEach(x=>{if((x.parents||[]).includes(m.id))rel.add(x.id)});
+  Object.entries(nodeEls).forEach(([id,el])=>{
+    el.classList.toggle("dim",!rel.has(id));
+    el.classList.toggle("rel",rel.has(id)&&id!==m.id);
+  });
+  edgeEls.forEach(e=>{
+    const hit=e.dataset.from===m.id||e.dataset.to===m.id;
+    e.classList.toggle("rel",hit);e.classList.toggle("dim",!hit);
+  });
+}
+function clearHi(){
+  Object.values(nodeEls).forEach(el=>el.classList.remove("dim","rel"));
+  edgeEls.forEach(e=>e.classList.remove("dim","rel"));
+}
+
+/* 画布拖拽平移：位移超过 4px 视为拖拽，抑制节点点击 */
+$("#viewport").addEventListener("mousedown",e=>{
+  if(e.button!==0)return;
+  const vp=$("#viewport");
+  const sx=e.clientX,sy=e.clientY,sl=vp.scrollLeft,st=vp.scrollTop;
+  let moved=false;
+  const onMove=ev=>{
+    const dx=ev.clientX-sx,dy=ev.clientY-sy;
+    if(!moved&&(Math.abs(dx)>4||Math.abs(dy)>4)){
+      moved=true;vp.classList.add("panning");clearHi();
+    }
+    if(moved){vp.scrollLeft=sl-dx;vp.scrollTop=st-dy;ev.preventDefault()}
+  };
+  const onUp=()=>{
+    window.removeEventListener("mousemove",onMove);
+    window.removeEventListener("mouseup",onUp);
+    vp.classList.remove("panning");
+    if(moved){vp._suppressClick=true;setTimeout(()=>{vp._suppressClick=false},0)}
+  };
+  window.addEventListener("mousemove",onMove);
+  window.addEventListener("mouseup",onUp);
+},true);
+$("#viewport").addEventListener("click",e=>{
+  if($("#viewport")._suppressClick){e.stopPropagation();e.preventDefault();$("#viewport")._suppressClick=false}
+},true);
+
+$("#foldBtn").addEventListener("click",()=>{
+  const collapsed=document.body.classList.toggle("intro-collapsed");
+  $("#foldBtn").textContent=collapsed?"展开介绍 ▼":"收起介绍 ▲";
+});
+
+render();
+</script>
+</body>
+</html>
